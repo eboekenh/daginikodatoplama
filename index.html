@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dağınık Odayı Toplama Asistanı</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        @keyframes pulse-subtle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="h-full bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 text-slate-800 antialiased flex flex-col">
+
+    <header class="w-full bg-white/80 backdrop-blur-md border-b border-slate-100 py-4 px-6 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="text-2xl">🧹</span>
+                <div>
+                    <h1 class="font-bold text-lg text-indigo-900 leading-tight">Oda Toplama Koçu</h1>
+                    <p class="text-xs text-slate-500">"Çok zor geldiğinde" mini adımlarla yanındayız</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="resetApp()" class="text-xs text-slate-500 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition">Baştan Başla</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-center items-center">
+
+        <!-- Initial Screen / Mode Selector -->
+        <div id="mode-selector" class="w-full glass-panel p-6 sm:p-8 rounded-3xl shadow-xl border border-white space-y-6">
+            <div class="text-center space-y-2">
+                <div class="inline-block p-3 bg-indigo-100 text-indigo-600 rounded-2xl text-3xl mb-1">✨</div>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Odayı toplamak gözünde mi büyüyor?</h2>
+                <p class="text-slate-600 text-sm">Hiç sorun değil. Oda karmaşık görünse bile bunu en küçük parçalara böleceğiz. Hangisini denemek istersin?</p>
+            </div>
+
+            <div class="space-y-3 pt-2">
+                <button onclick="startMode('mini')" class="w-full text-left p-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white shadow-lg shadow-indigo-200 transition-all transform hover:-translate-y-0.5 flex items-center justify-between group">
+                    <div>
+                        <div class="font-semibold text-base flex items-center gap-2">
+                            <span>⚡</span> 5 Dakikalık Mikro Adımlar
+                        </div>
+                        <div class="text-xs text-indigo-100 mt-0.5">Enerjin azsa: Sadece tek bir kategoriye odaklan.</div>
+                    </div>
+                    <span class="text-xl group-hover:translate-x-1 transition">→</span>
+                </button>
+
+                <button onclick="startMode('guided')" class="w-full text-left p-4 rounded-2xl bg-white border-2 border-slate-200 hover:border-purple-400 hover:bg-purple-50/50 text-slate-800 transition-all transform hover:-translate-y-0.5 flex items-center justify-between group">
+                    <div>
+                        <div class="font-semibold text-base flex items-center gap-2 text-purple-900">
+                            <span>🗺️</span> Klasik Bölge Temizliği
+                        </div>
+                        <div class="text-xs text-slate-500 mt-0.5">Odayı alanlara bölerek adım adım ilerle.</div>
+                    </div>
+                    <span class="text-xl text-purple-400 group-hover:translate-x-1 transition">→</span>
+                </button>
+
+                <button onclick="startMode('sos')" class="w-full text-left p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 hover:bg-amber-100/70 text-amber-900 transition-all transform hover:-translate-y-0.5 flex items-center justify-between group">
+                    <div>
+                        <div class="font-semibold text-base flex items-center gap-2">
+                            <span>🆘</span> SOS / "Acil Toparlanma" Modu
+                        </div>
+                        <div class="text-xs text-amber-700 mt-0.5">Dağınıklığı göz önünden kaldırma taktiği (Misafir geliyor!).</div>
+                    </div>
+                    <span class="text-xl text-amber-500 group-hover:translate-x-1 transition">→</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Active Task Screen (Hidden by default) -->
+        <div id="task-screen" class="w-full glass-panel p-6 sm:p-8 rounded-3xl shadow-xl border border-white hidden flex-col space-y-6">
+            <!-- Progress / Status bar -->
+            <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <span id="progress-label">Adım 1 / 5</span>
+                    <span id="mode-badge" class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-medium">Mini Mod</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-500" style="width: 20%"></div>
+                </div>
+            </div>
+
+            <!-- Task Card Content -->
+            <div class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-6 text-center space-y-3 relative overflow-hidden">
+                <div id="task-icon" class="text-4xl">🗑️</div>
+                <h3 id="task-title" class="text-xl font-bold text-slate-900">Çöpleri Topla</h3>
+                <p id="task-desc" class="text-slate-600 text-sm max-w-sm mx-auto">Eline bir poşet al ve sadece görebildiğin çöpleri at. Başka hiçbir şeye dokunma!</p>
+            </div>
+
+            <!-- Timer / Motivation section -->
+            <div id="timer-box" class="flex items-center justify-between bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl hidden">
+                <div class="flex items-center space-x-2 text-sm font-medium text-slate-700">
+                    <span>⏱️</span>
+                    <span>Odaklanma Süresi:</span>
+                </div>
+                <div id="timer-display" class="font-mono font-bold text-indigo-600 text-lg">05:00</div>
+                <button onclick="toggleTimer()" id="timer-btn" class="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700 transition">Başlat</button>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-3 pt-2">
+                <button onclick="prevTask()" id="prev-btn" class="flex-1 py-3 px-4 rounded-xl border border-slate-300 font-medium text-slate-700 hover:bg-slate-50 transition hidden">Geri</button>
+                <button onclick="nextTask()" id="next-btn" class="flex-2 w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-200 transition">Tamamladım, Sıradaki! ✨</button>
+            </div>
+            
+            <button onclick="resetApp()" class="text-center text-xs text-slate-400 hover:text-slate-600 pt-1">İptal et ve ana menüye dön</button>
+        </div>
+
+        <!-- Completion Screen (Hidden by default) -->
+        <div id="completion-screen" class="w-full glass-panel p-8 rounded-3xl shadow-xl border border-white text-center space-y-6 hidden">
+            <div class="inline-block p-4 bg-emerald-100 text-emerald-600 rounded-3xl text-5xl mb-1 animate-pulse-subtle">🎉</div>
+            <div class="space-y-2">
+                <h2 class="text-2xl font-bold text-slate-900">Harika İş Çıkardın!</h2>
+                <p class="text-slate-600 text-sm">Gözünde büyüyen o dağınıklığı yendin. Odanın nefes aldığını hissedebiliyor musun?</p>
+            </div>
+            <div class="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl text-xs text-emerald-800">
+                💡 Küçük adımlarla her şeyi başarabilirsin. Şimdi derin bir nefes al ve kendinle gurur duy!
+            </div>
+            <button onclick="resetApp()" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-200 transition">Yeni Bir Başlangıç Yap</button>
+        </div>
+
+    </main>
+
+    <script>
+        // Data definitions for different workflows
+        const workflows = {
+            mini: {
+                name: "Mini Mod (5 Adım)",
+                tasks: [
+                    { icon: "🗑️", title: "Sadece Çöpler", desc: "Eline bir poşet al ve odadaki tüm çöpleri topla. Başka hiçbir şeyle ilgilenme." },
+                    { icon: "🍽️", title: "Boş Bardak ve Tabaklar", desc: "Odaya toplanmış ne kadar bardak, tabak veya şişe varsa mutfağa taşı." },
+                    { icon: "👕", title: "Kıyafet Dağınıklığı", desc: "Yerdeki veya sandalyedeki kıyafetleri topla: Temizler dolaba, kirliler sepete!" },
+                    { icon: "📚", title: "Etraftaki Eşyalar", desc: "Yataktaki veya masadaki kalem, kitap, şarj aleti gibi eşyaları kendi yerlerine koy." },
+                    { icon: "✨", title: "Hızlı Düzeltme", desc: "Yatağı düzelt ve odanın ortasını boşalt. Bitti bile!" }
+                ]
+            },
+            guided: {
+                name: "Bölge Temizliği",
+                tasks: [
+                    { icon: "🛏️", title: "1. Bölge: Yatak", desc: "Yatağın üzerindeki her şeyi kaldır. Çarşafları düzelt, yorganı ser." },
+                    { icon: "🪑", title: "2. Bölge: Çalışma / Masa", desc: "Masanın üzerindeki kağıtları düzenle, çöpleri at, eşyaları toparla." },
+                    { icon: "🚪", title: "3. Bölge: Yer / Zemin", desc: "Yerde duran tüm eşyaları kaldır. Kıyafetleri, çantaları ve kutuları yerleştir." },
+                    { icon: "🪞", title: "4. Bölge: Komodin / Sehpa", desc: "Yatak ucu veya köşedeki küçük sehpaların üzerindeki kalıntıları temizle." }
+                ]
+            },
+            sos: {
+                name: "SOS / Acil Mod",
+                tasks: [
+                    { icon: "🧺", title: "Sepet Taktikleri", desc: "Ortada ne var ne yok toplayıp büyük bir sepete/kutuya tıkıştır. Kutuyu göz önünden kaldır (Dolaba sakla)!" },
+                    { icon: "👕", title: "Kıyafet Saklama", desc: "Sandalyedeki kıyafet dağını doğrudan dolabın içine tıkıştır." },
+                    { icon: "💨", title: "Son Dokunuş", desc: "Yatağın üzerine düzgün bir örtü at, pencereleri aç ve oda spreyle." }
+                ]
+            }
+        };
+
+        let currentMode = null;
+        let currentIndex = 0;
+        let timerInterval = null;
+        let timeLeft = 300; // 5 mins
+
+        function startMode(modeKey) {
+            currentMode = workflows[modeKey];
+            currentIndex = 0;
+            
+            document.getElementById('mode-selector').classList.add('hidden');
+            document.getElementById('task-screen').classList.remove('hidden');
+            document.getElementById('completion-screen').classList.add('hidden');
+            
+            document.getElementById('mode-badge').innerText = currentMode.name;
+            renderTask();
+        }
+
+        function renderTask() {
+            const task = currentMode.tasks[currentIndex];
+            const total = currentMode.tasks.length;
+
+            document.getElementById('task-icon').innerText = task.icon;
+            document.getElementById('task-title').innerText = task.title;
+            document.getElementById('task-desc').innerText = task.desc;
+            
+            document.getElementById('progress-label').innerText = `Adım ${currentIndex + 1} / ${total}`;
+            const percent = ((currentIndex + 1) / total) * 100;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+
+            // Previous button logic
+            const prevBtn = document.getElementById('prev-btn');
+            if (currentIndex > 0) {
+                prevBtn.classList.remove('hidden');
+            } else {
+                prevBtn.classList.add('hidden');
+            }
+
+            // Next button text update
+            const nextBtn = document.getElementById('next-btn');
+            if (currentIndex === total - 1) {
+                nextBtn.innerText = "Bitir ve Kutla! 🎉";
+            } else {
+                nextBtn.innerText = "Tamamladım, Sıradaki! ✨";
+            }
+
+            // Reset timer
+            resetTimer();
+        }
+
+        function nextTask() {
+            if (currentIndex < currentMode.tasks.length - 1) {
+                currentIndex++;
+                renderTask();
+            } else {
+                // Completed
+                document.getElementById('task-screen').classList.add('hidden');
+                document.getElementById('completion-screen').classList.remove('hidden');
+                stopTimer();
+            }
+        }
+
+        function prevTask() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderTask();
+            }
+        }
+
+        function resetApp() {
+            stopTimer();
+            document.getElementById('mode-selector').classList.remove('hidden');
+            document.getElementById('task-screen').classList.add('hidden');
+            document.getElementById('completion-screen').classList.add('hidden');
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-btn');
+            if (timerInterval) {
+                stopTimer();
+                btn.innerText = "Başlat";
+                btn.className = "text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700 transition";
+            } else {
+                btn.innerText = "Durdur";
+                btn.className = "text-xs bg-amber-600 text-white px-3 py-1.5 rounded-lg hover:bg-amber-700 transition";
+                timerInterval = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateTimerDisplay();
+                    } else {
+                        stopTimer();
+                        alert("Süre bitti! Harika odaklandın.");
+                    }
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function resetTimer() {
+            stopTimer();
+            timeLeft = 300;
+            updateTimerDisplay();
+            const btn = document.getElementById('timer-btn');
+            if (btn) {
+                btn.innerText = "Başlat";
+                btn.className = "text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700 transition";
+            }
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const secs = (timeLeft % 60).toString().padStart(2, '0');
+            const disp = document.getElementById('timer-display');
+            if (disp) disp.innerText = `${mins}:${secs}`;
+        }
+    </script>
+</body>
+</html>
